@@ -12,7 +12,7 @@
       <a routerLink="/home" routerLinkActive="active">Início</a>
       <a routerLink="/sobre-nos" routerLinkActive="active">Sobre Nós</a>
       <a routerLink="/catalogo" routerLinkActive="active">Catálogo</a>
-      <a routerLink="/gerenciar" routerLinkActive="active">Cadastrar Item</a>
+      <a *ngIf="ehAdmin" routerLink="/gerenciar" routerLinkActive="active">Cadastrar Item</a>
       <a routerLink="/dashboard" routerLinkActive="active">Relatório</a>
       <a routerLink="/membros" routerLinkActive="active">Membros</a>
     </nav>
@@ -21,7 +21,7 @@
       <ng-container *ngIf="membroLogado; else visitanteTpl">
         <div class="user-pill">
           <span class="status-dot"></span>
-          <span>{{ membroLogado.nome.split(' ')[0] }}</span>
+          <span>{{ membroLogado.nome.split(' ')[0] }} ({{ membroLogado.perfil }})</span>
         </div>
         <button type="button" class="btn-logout" (click)="sair()">Sair</button>
       </ng-container>

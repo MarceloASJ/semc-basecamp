@@ -15,10 +15,18 @@ export class CadastroMembroComponent implements OnInit {
   mensagemErro = '';
   buscandoCep = false;
 
+  membroEmEdicao: MembroSemc | null = null;
+  membroParaExcluir: MembroSemc | null = null;
+  excluindoMembro = false;
+
   constructor(
     private fb: FormBuilder,
     private membroService: MembroService
   ) {}
+
+  get ehAdmin(): boolean {
+    return this.membroService.ehAdmin();
+  }
 
   ngOnInit(): void {
     this.formMembro = this.fb.group({
@@ -85,6 +93,41 @@ export class CadastroMembroComponent implements OnInit {
     return !!(ctrl && ctrl.invalid && (ctrl.dirty || ctrl.touched));
   }
 
+  iniciarEdicao(membro: MembroSemc): void {
+    if (!this.ehAdmin) {
+      return;
+    }
+    this.membroEmEdicao = membro;
+    this.membroParaExcluir = null;
+    this.mensagemErro = '';
+    this.mensagemSucesso = '';
+
+    this.formMembro.patchValue({
+      nome: membro.nome,
+      email: membro.email,
+      senha: membro.senha,
+      cep: membro.cep,
+      logradouro: membro.logradouro,
+      bairro: membro.bairro,
+      cidade: membro.cidade,
+      uf: membro.uf,
+      ddd: membro.ddd,
+      telefone: membro.telefone,
+      nivelExperiencia: membro.nivelExperiencia,
+      perfil: membro.perfil
+    });
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  cancelarEdicao(): void {
+    this.membroEmEdicao = null;
+    this.formMembro.reset({
+      nivelExperiencia: 'Intermediário',
+      perfil: 'Membro'
+    });
+  }
+
   salvarMembro(): void {
     if (this.formMembro.invalid) {
       this.formMembro.markAllAsTouched();
@@ -94,7 +137,35 @@ export class CadastroMembroComponent implements OnInit {
     this.mensagemErro = '';
     this.mensagemSucesso = '';
 
-    this.membroService.cadastrar(this.formMembro.value).subscribe({
+    const dadosForm = {
+      ...this.formMembro.value,
+      perfil: this.ehAdmin ? this.formMembro.value.perfil : 'Membro'
+    };
+
+    if (this.membroEmEdicao && this.ehAdmin) {
+      const membroAtualizado: MembroSemc = {
+        ...this.membroEmEdicao,
+        ...dadosForm
+      };
+
+      this.membroService.atualizar(membroAtualizado.id, membroAtualizado).subscribe({
+        next: (salvo: MembroSemc) => {
+          this.mensagemSucesso = `Membro "${salvo.nome}" atualizado com sucesso!`;
+          this.membroEmEdicao = null;
+          this.formMembro.reset({
+            nivelExperiencia: 'Intermediário',
+            perfil: 'Membro'
+          });
+          this.carregarMembros();
+        },
+        error: () => {
+          this.mensagemErro = 'Erro ao atualizar o membro na Web API (json-server).';
+        }
+      });
+      return;
+    }
+
+    this.membroService.cadastrar(dadosForm).subscribe({
       next: (novo: MembroSemc) => {
         this.mensagemSucesso = `Membro "${novo.nome}" cadastrado com sucesso!`;
         this.formMembro.reset({
@@ -109,13 +180,41 @@ export class CadastroMembroComponent implements OnInit {
     });
   }
 
-  removerMembro(id: number, nome: string): void {
-    this.membroService.excluir(id).subscribe({
+  solicitarExclusao(membro: MembroSemc): void {
+    if (!this.ehAdmin) {
+      return;
+    }
+    this.membroParaExcluir = membro;
+    this.mensagemErro = '';
+    this.mensagemSucesso = '';
+  }
+
+  cancelarExclusao(): void {
+    this.membroParaExcluir = null;
+    this.excluindoMembro = false;
+  }
+
+  confirmarExclusao(): void {
+    if (!this.membroParaExcluir || !this.ehAdmin) {
+      return;
+    }
+
+    const alvo = this.membroParaExcluir;
+    this.excluindoMembro = true;
+    this.mensagemErro = '';
+
+    this.membroService.excluir(alvo.id).subscribe({
       next: () => {
-        this.mensagemSucesso = `Membro "${nome}" removido.`;
+        if (this.membroEmEdicao?.id === alvo.id) {
+          this.cancelarEdicao();
+        }
+        this.membroParaExcluir = null;
+        this.excluindoMembro = false;
+        this.mensagemSucesso = `Membro "${alvo.nome}" removido com sucesso.`;
         this.carregarMembros();
       },
       error: () => {
+        this.excluindoMembro = false;
         this.mensagemErro = 'Erro ao remover membro.';
       }
     });

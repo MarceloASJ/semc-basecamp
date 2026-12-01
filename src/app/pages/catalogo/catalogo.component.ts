@@ -1,7 +1,8 @@
-﻿import { Component, OnInit } from '@angular/core';
+﻿import { Component, OnInit, inject } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { ItemSemc } from '../../models/item-semc.model';
 import { SemcService } from '../../services/semc.service';
+import { MembroService } from '../../services/membro.service';
 
 @Component({
   selector: 'app-catalogo',
@@ -9,6 +10,9 @@ import { SemcService } from '../../services/semc.service';
   styleUrls: ['./catalogo.component.css']
 })
 export class CatalogoComponent implements OnInit {
+  private membroService = inject(MembroService);
+  itemParaExcluir: ItemSemc | null = null;
+
   itensFiltrados: ItemSemc[] = [];
   itemSelecionado?: ItemSemc;
 
@@ -18,6 +22,10 @@ export class CatalogoComponent implements OnInit {
   erroApi = '';
 
   constructor(private semcService: SemcService) {}
+
+  get ehAdmin(): boolean {
+    return this.membroService.ehAdmin();
+  }
 
   ngOnInit(): void {
     this.atualizarLista(true);
@@ -51,23 +59,47 @@ export class CatalogoComponent implements OnInit {
     this.atualizarLista(false);
   }
 
-  selecionarItem(item: ItemSemc): void {
+  selecionarItem(item: ItemSemc, rolarParaDetalhes = false): void {
     this.itemSelecionado = item;
+    if (rolarParaDetalhes) {
+      setTimeout(() => {
+        const painel = document.querySelector('.detalhe-panel');
+        painel?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 0);
+    }
+  }
+
+  solicitarExclusao(item: ItemSemc): void {
+    if (!this.ehAdmin) {
+      return;
+    }
+    this.itemParaExcluir = item;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  cancelarExclusao(): void {
+    this.itemParaExcluir = null;
+  }
+
+  confirmarExclusao(): void {
+    if (!this.itemParaExcluir || !this.ehAdmin) {
+      return;
+    }
+    const alvo = this.itemParaExcluir;
+    this.itemParaExcluir = null;
+    this.excluirItem(alvo.id, alvo.nome);
   }
 
   excluirItem(id: number, nome: string): void {
-    const confirmou = window.confirm(`Deseja realmente remover "${nome}" do catálogo SEMC?`);
-    if (confirmou) {
-      this.semcService.excluir(id).subscribe({
-        next: () => {
-          this.mensagemFeedback = `Item "${nome}" removido com sucesso da base de dados!`;
-          this.atualizarLista(true);
-          setTimeout(() => (this.mensagemFeedback = ''), 4000);
-        },
-        error: () => {
-          this.erroApi = 'Falha ao excluir o item na Web API.';
-        }
-      });
-    }
+    this.semcService.excluir(id).subscribe({
+      next: () => {
+        this.mensagemFeedback = `Item "${nome}" removido com sucesso da base de dados!`;
+        this.atualizarLista(true);
+        setTimeout(() => (this.mensagemFeedback = ''), 4000);
+      },
+      error: () => {
+        this.erroApi = 'Falha ao excluir o item na Web API.';
+      }
+    });
   }
 }

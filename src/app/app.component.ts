@@ -17,6 +17,10 @@ export class AppComponent implements OnInit {
     private router: Router
   ) {}
 
+  get ehAdmin(): boolean {
+    return this.membroLogado?.perfil === 'Administrador';
+  }
+
   ngOnInit(): void {
     this.membroService.membroLogado$.subscribe(membro => {
       this.membroLogado = membro;

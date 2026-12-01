@@ -7,14 +7,15 @@ import { CadastroItemComponent } from './pages/cadastro-item/cadastro-item.compo
 import { CadastroMembroComponent } from './pages/cadastro-membro/cadastro-membro.component';
 import { LoginComponent } from './pages/login/login.component';
 import { DashboardComponent } from './pages/dashboard/dashboard.component';
+import { adminGuard } from './guards/admin.guard';
 
 const routes: Routes = [
   { path: '', redirectTo: 'home', pathMatch: 'full' },
   { path: 'home', component: HomeComponent },
   { path: 'sobre-nos', component: SobreNosComponent },
   { path: 'catalogo', component: CatalogoComponent },
-  { path: 'gerenciar', component: CadastroItemComponent },
-  { path: 'gerenciar/:id', component: CadastroItemComponent },
+  { path: 'gerenciar', component: CadastroItemComponent, canActivate: [adminGuard] },
+  { path: 'gerenciar/:id', component: CadastroItemComponent, canActivate: [adminGuard] },
   { path: 'dashboard', component: DashboardComponent },
   { path: 'membros', component: CadastroMembroComponent },
   { path: 'login', component: LoginComponent },

@@ -4,7 +4,11 @@
       <h1>Catálogo de Equipamentos & Rotas de Trilha</h1>
       <p>Consulte especificações técnicas, filtre por categoria e inspecione o checklist de cada item.</p>
     </div>
-    <a routerLink="/gerenciar" class="btn btn-primary">+ Cadastrar Equipamento / Trilha</a>
+    <a *ngIf="ehAdmin" routerLink="/gerenciar" class="btn btn-primary">+ Cadastrar Equipamento / Trilha</a>
+  </div>
+
+  <div *ngIf="!ehAdmin" class="card" style="margin-bottom: 16px; background: #f8fafc; border: 1px solid #cbd5e1; color: #334155;">
+    Modo de visualização: apenas contas com perfil <strong>Administrador</strong> podem cadastrar, editar ou excluir equipamentos e trilhas.
   </div>
 
   <div class="alert-success" *ngIf="mensagemFeedback">
@@ -13,6 +17,21 @@
 
   <div class="alert-error-api" *ngIf="erroApi">
     {{ erroApi }}
+  </div>
+
+  <div *ngIf="itemParaExcluir && ehAdmin" class="card" style="margin-bottom: 20px; border: 1px solid #dc2626; background: #fef2f2;">
+    <h3 style="color: #991b1b; margin-top: 0;">Aviso de Confirmação de Exclusão</h3>
+    <p style="color: #7f1d1d; margin-bottom: 14px;">
+      Tem certeza de que deseja excluir <strong>{{ itemParaExcluir.nome }}</strong> (#{{ itemParaExcluir.codigo }})? Esta ação removerá o item permanentemente do catálogo.
+    </p>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <button type="button" class="btn btn-danger" (click)="confirmarExclusao()">
+        Confirmar Exclusão
+      </button>
+      <button type="button" class="btn btn-outline" (click)="cancelarExclusao()">
+        Cancelar
+      </button>
+    </div>
   </div>
 
   <div class="filter-bar card">
@@ -59,7 +78,7 @@
         class="item-card card"
         *ngFor="let item of itensFiltrados"
         [class.selected]="itemSelecionado?.id === item.id"
-        (click)="selecionarItem(item)"
+        (click)="selecionarItem(item, true)"
       >
         <div class="item-card-top">
           <span
@@ -80,13 +99,13 @@
         <div class="item-card-footer">
           <span class="peso-pill">Peso: {{ item.pesoGramas }} g</span>
           <div class="card-actions" (click)="$event.stopPropagation()">
-            <button type="button" class="btn btn-dark btn-sm" (click)="selecionarItem(item)">
+            <button type="button" class="btn btn-dark btn-sm" (click)="selecionarItem(item, true)">
               Inspecionar Detalhes
             </button>
-            <a [routerLink]="['/gerenciar', item.id]" class="btn btn-outline btn-sm">
+            <a *ngIf="ehAdmin" [routerLink]="['/gerenciar', item.id]" class="btn btn-outline btn-sm">
               Editar
             </a>
-            <button type="button" class="btn btn-danger btn-sm" (click)="excluirItem(item.id, item.nome)">
+            <button *ngIf="ehAdmin" type="button" class="btn btn-danger btn-sm" (click)="solicitarExclusao(item)">
               Excluir
             </button>
           </div>
@@ -139,14 +158,14 @@
         </ul>
       </div>
 
-      <div class="detalhe-actions">
+      <div class="detalhe-actions" *ngIf="ehAdmin">
         <a [routerLink]="['/gerenciar', itemSelecionado.id]" class="btn btn-primary">
           Editar Registro
         </a>
         <button
           type="button"
           class="btn btn-danger"
-          (click)="excluirItem(itemSelecionado.id, itemSelecionado.nome)"
+          (click)="solicitarExclusao(itemSelecionado)"
         >
           Remover do Catálogo
         </button>
@@ -158,7 +177,9 @@
     <div class="card empty-state">
       <h3>Nenhum item ou trilha encontrado</h3>
       <p>Ajuste os termos da pesquisa ou cadastre um novo registro no inventário SEMC.</p>
-      <a routerLink="/gerenciar" class="btn btn-primary">Cadastrar Novo Item</a>
+      <a *ngIf="ehAdmin" routerLink="/gerenciar" class="btn btn-primary">Cadastrar Novo Item</a>
     </div>
   </ng-template>
 </div>
+
+
